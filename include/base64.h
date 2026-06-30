@@ -159,13 +159,6 @@ static inline bool my_base64_decoder_getch(MY_BASE64_DECODER *decoder) {
 
   if (!my_base64_add(decoder)) /* Valid base64 character found */
   {
-    if (decoder->mark) {
-      /* If we have scanned '=' already, then only '=' is valid */
-      assert(decoder->state == 3);
-      decoder->error = 1;
-      decoder->src--;
-      return true; /* expected '=', but encoding character found */
-    }
     decoder->state++;
     return false;
   }
@@ -326,8 +319,7 @@ static inline int64 base64_decode(const char *src_base, size_t len, void *dst,
 
     if (decoder.mark) {
       d -= decoder.mark;
-      if (!(flags & MY_BASE64_DECODE_ALLOW_MULTIPLE_CHUNKS)) break;
-      decoder.mark = 0;
+      break;
     }
   }
 
