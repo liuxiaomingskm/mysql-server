@@ -44,6 +44,12 @@
 /* Allow multuple chunks 'AAA= AA== AA==', binlog uses this */
 #define MY_BASE64_DECODE_ALLOW_MULTIPLE_CHUNKS 1
 
+/*
+  Bespoke "guarded frame" decode mode (see base64_decode). When set, the decoded
+  bytes must form a MySQL guarded frame; only the inner payload is returned.
+*/
+#define MY_BASE64_DECODE_FRAMED 2
+
 static char base64_table[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
