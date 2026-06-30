@@ -43,6 +43,7 @@
 
 /* Allow multuple chunks 'AAA= AA== AA==', binlog uses this */
 #define MY_BASE64_DECODE_ALLOW_MULTIPLE_CHUNKS 1
+#define MY_BASE64_DECODE_STRICT 2
 
 static char base64_table[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
