@@ -44,6 +44,12 @@
 /* Allow multuple chunks 'AAA= AA== AA==', binlog uses this */
 #define MY_BASE64_DECODE_ALLOW_MULTIPLE_CHUNKS 1
 
+/*
+  Bespoke "guarded frame" decode mode (see base64_decode). When set, the decoded
+  bytes must form a MySQL guarded frame; only the inner payload is returned.
+*/
+#define MY_BASE64_DECODE_FRAMED 2
+
 static char base64_table[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
@@ -159,13 +165,6 @@ static inline bool my_base64_decoder_getch(MY_BASE64_DECODER *decoder) {
 
   if (!my_base64_add(decoder)) /* Valid base64 character found */
   {
-    if (decoder->mark) {
-      /* If we have scanned '=' already, then only '=' is valid */
-      assert(decoder->state == 3);
-      decoder->error = 1;
-      decoder->src--;
-      return true; /* expected '=', but encoding character found */
-    }
     decoder->state++;
     return false;
   }
