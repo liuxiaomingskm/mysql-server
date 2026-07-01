@@ -975,10 +975,10 @@ static Value parse_scalar(uint8 type, const char *data, size_t len) {
       return Value(Value::INT, sint8korr(data));
     case JSONB_TYPE_UINT16:
       if (len < 2) return err(); /* purecov: inspected */
-      return Value(Value::UINT, uint2korr(data));
+      return Value(Value::UINT, sint2korr(data));
     case JSONB_TYPE_UINT32:
       if (len < 4) return err(); /* purecov: inspected */
-      return Value(Value::UINT, uint4korr(data));
+      return Value(Value::UINT, sint4korr(data));
     case JSONB_TYPE_UINT64:
       if (len < 8) return err(); /* purecov: inspected */
       return Value(Value::UINT, uint8korr(data));
