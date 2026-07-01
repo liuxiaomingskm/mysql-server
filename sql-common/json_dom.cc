@@ -337,6 +337,22 @@ static bool find_child_doms(Json_dom *dom,
       return auto_wrap && path_leg->is_autowrap() &&
              find_child_doms(dom, next_leg, last_leg, auto_wrap, only_need_one,
                              duplicates, result);
+    case jpl_array_parity:
+      if (dom_type == enum_json_type::J_ARRAY) {
+        const auto array = down_cast<const Json_array *>(dom);
+        for (size_t i = path_leg->array_parity_start(); i < array->size();
+             i += 1) {
+          if (find_child_doms((*array)[i], next_leg, last_leg, auto_wrap,
+                              only_need_one, duplicates, result))
+            return true; /* purecov: inspected */
+          if (is_seek_done(result, only_need_one)) return false;
+        }
+        return false;
+      }
+      // Handle auto-wrapping of non-arrays.
+      return auto_wrap && path_leg->is_autowrap() &&
+             find_child_doms(dom, next_leg, last_leg, auto_wrap, only_need_one,
+                             duplicates, result);
     case jpl_ellipsis: {
       // The ellipsis matches the value on which it is called ...
       if (find_child_doms(dom, next_leg, last_leg, auto_wrap, only_need_one,
@@ -2197,6 +2213,33 @@ static bool seek_array_range(const json_binary::Value &value,
 
 /**
   Helper function for #seek_no_dup_elimination which handles
+  #jpl_array_parity path legs (`[even]`/`[odd]`).
+*/
+static bool seek_array_parity(const json_binary::Value &value,
+                              const Json_path_iterator &current_leg,
+                              const Json_seek_params &params) {
+  assert((*current_leg)->get_type() == jpl_array_parity);
+
+  if (!value.is_array()) {
+    // Possibly auto-wrap non-arrays.
+    if (params.m_auto_wrap && (*current_leg)->is_autowrap())
+      return seek_no_dup_elimination(value, current_leg + 1, params);
+    return false;
+  }
+
+  const size_t start = (*current_leg)->array_parity_start();
+  const auto next_leg = current_leg + 1;
+  const auto seek = get_seek_func(next_leg, params);
+  for (size_t i = start; i < value.element_count(); i += 1) {
+    if (params.m_is_done) return false;
+    if (seek(value.element(i), next_leg, params))
+      return true; /* purecov: inspected */
+  }
+  return false;
+}
+
+/**
+  Helper function for #seek_no_dup_elimination which handles
   #jpl_ellipsis path legs.
 */
 static bool seek_ellipsis(const json_binary::Value &value,
@@ -2271,6 +2314,8 @@ get_seek_func(const Json_path_iterator &it, const Json_seek_params &params) {
       case jpl_array_range:
       case jpl_array_cell_wildcard:
         return [](Val v, It i, Param p) { return seek_array_range(v, i, p); };
+      case jpl_array_parity:
+        return [](Val v, It i, Param p) { return seek_array_parity(v, i, p); };
       case jpl_member_wildcard:
         return
             [](Val v, It i, Param p) { return seek_member_wildcard(v, i, p); };

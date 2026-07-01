@@ -115,6 +115,11 @@ bool Json_path_leg::to_string(String *buf) const {
              buf->append(END_ARRAY);
     case jpl_ellipsis:
       return buf->append(WILDCARD) || buf->append(WILDCARD);
+    case jpl_array_parity:
+      return buf->append(BEGIN_ARRAY) ||
+             (m_first_array_index == 0 ? buf->append(STRING_WITH_LEN("even"))
+                                       : buf->append(STRING_WITH_LEN("odd"))) ||
+             buf->append(END_ARRAY);
   }
 
   // Unknown leg type.
@@ -140,6 +145,13 @@ bool Json_path_leg::is_autowrap() const {
       const Array_range range = get_array_range(1);
       return range.m_begin < range.m_end;
     }
+    case jpl_array_parity:
+      /*
+        In a single-element array, only index 0 exists, so `[even]`
+        (start 0) matches and therefore auto-wraps a non-array; `[odd]`
+        (start 1) matches nothing and does not auto-wrap.
+      */
+      return m_first_array_index == 0;
     default:
       return false;
   }
@@ -185,6 +197,7 @@ bool Json_path::can_match_many() const {
       case jpl_array_cell_wildcard:
       case jpl_ellipsis:
       case jpl_array_range:
+      case jpl_array_parity:
         return true;
       default:
         return false;
@@ -422,6 +435,27 @@ static bool parse_array_leg(Stream *stream, Json_path *path) {
 
   stream->skip_whitespace();
   if (stream->exhausted()) return true;
+
+  // MySQL-specific parity selectors: [even] and [odd].
+  {
+    const char *const kw = stream->position();
+    const size_t rem = stream->remaining();
+    if (rem >= 4 && kw[0] == 'e' && kw[1] == 'v' && kw[2] == 'e' &&
+        kw[3] == 'n') {
+      stream->skip(4);
+      if (path->append(Json_path_leg(jpl_array_parity, size_t{0})))
+        return true; /* purecov: inspected */
+      stream->skip_whitespace();
+      return stream->exhausted() || stream->read() != END_ARRAY;
+    }
+    if (rem >= 3 && kw[0] == 'o' && kw[1] == 'd' && kw[2] == 'd') {
+      stream->skip(3);
+      if (path->append(Json_path_leg(jpl_array_parity, size_t{0})))
+        return true; /* purecov: inspected */
+      stream->skip_whitespace();
+      return stream->exhausted() || stream->read() != END_ARRAY;
+    }
+  }
 
   if (stream->peek() == WILDCARD) {
     stream->skip(1);

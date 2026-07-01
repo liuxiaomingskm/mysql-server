@@ -86,7 +86,14 @@ enum enum_json_path_leg_type {
     JSON value and recursively all the JSON values nested within it if
     it is an object or an array.
   */
-  jpl_ellipsis
+  jpl_ellipsis,
+
+  /**
+    A path leg that represents an array parity selector (`[even]` or
+    `[odd]`), which matches every array element at an even (0-based) or
+    odd index respectively. This is a MySQL-specific extension.
+  */
+  jpl_array_parity
 };
 
 /**
@@ -222,11 +229,29 @@ class Json_path_leg final {
   explicit Json_path_leg(std::string_view member_name)
       : m_leg_type(jpl_member), m_member_name(member_name) {}
 
+  /**
+    Construct an array parity path leg (`[even]`/`[odd]`).
+
+    @param leg_type     must be #jpl_array_parity
+    @param parity_start the first matched index (0 for `even`, 1 for `odd`)
+  */
+  Json_path_leg(enum_json_path_leg_type leg_type, size_t parity_start)
+      : m_leg_type(leg_type), m_first_array_index(parity_start) {
+    assert(leg_type == jpl_array_parity);
+  }
+
   /** Get the type of the path leg. */
   enum_json_path_leg_type get_type() const { return m_leg_type; }
 
   /** Get the member name of a ::jpl_member path leg. */
   const std::string &get_member_name() const { return m_member_name; }
+
+  /** Get the first matched index of a ::jpl_array_parity path leg
+      (0 for `[even]`, 1 for `[odd]`). */
+  size_t array_parity_start() const {
+    assert(m_leg_type == jpl_array_parity);
+    return m_first_array_index;
+  }
 
   /** Turn into a human-readable string. */
   bool to_string(String *buf) const;
