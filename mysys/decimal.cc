@@ -2379,15 +2379,6 @@ static int do_div_mod(const decimal_t *from1, const decimal_t *from2,
       carry = dcarry < carry;
 
       /* D5: check the remainder */
-      if (unlikely(carry)) {
-        /* D6: correct the guess */
-        guess--;
-        buf2 = stop2;
-        buf1 = start1 + len2;
-        for (carry = 0; buf2 > start2; buf1--) {
-          ADD(*buf1, *buf1, *--buf2, carry);
-        }
-      }
     }
     if (likely(div_mod)) {
       assert(buf0 < to->buf + to->len);
